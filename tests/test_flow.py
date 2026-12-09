@@ -62,58 +62,151 @@ def test_mcp_requires_token(server):
     assert r.status_code == 401
 
 
-def test_full_flow(server):
+def _mcp(server):
+    auth = httpx.AsyncClient(headers={"Authorization": f"Bearer {TOKEN}"})
+    return streamable_http_client(server + "/mcp", http_client=auth)
+
+
+def _sid(res) -> str:
+    return re.search(r"session_id: (\S+)", res.content[0].text).group(1)
+
+
+def _jpeg(color=(30, 90, 200), size=(800, 600)) -> bytes:
+    out = io.BytesIO()
+    Image.new("RGB", size, color).save(out, "JPEG")
+    return out.getvalue()
+
+
+def test_single_photo_flow(server):
     async def run():
-        auth = httpx.AsyncClient(headers={"Authorization": f"Bearer {TOKEN}"})
-        async with streamable_http_client(server + "/mcp", http_client=auth) as (r, w, _):
+        async with _mcp(server) as (r, w, _):
             async with ClientSession(r, w) as mcp:
                 await mcp.initialize()
                 tools = {t.name for t in (await mcp.list_tools()).tools}
                 assert {"request_photo", "get_photo"} <= tools
 
+                # `prompt` is still accepted as the old name of `title`.
                 res = await mcp.call_tool("request_photo", {"prompt": "Photo of the <whiteboard>"})
                 text = res.content[0].text
                 assert res.content[1].type == "image" and res.content[1].mimeType == "image/png"
-                sid = re.search(r"session_id: (\S+)", text).group(1)
+                sid = _sid(res)
                 link = re.search(r"link: (\S+)", text).group(1)
                 assert link == f"{server}/s/{sid}"
                 assert "█" in text  # text QR
+                assert "shots:" not in text  # single photo: no checklist line
 
                 async with httpx.AsyncClient(base_url=server) as http:
                     page = await http.get(f"/s/{sid}")
                     assert page.status_code == 200 and "cam.js" in page.text
                     info = (await http.get(f"/api/session/{sid}")).json()
-                    assert info["prompt"] == "Photo of the <whiteboard>" and not info["sent"]
+                    assert info["title"] == "Photo of the <whiteboard>"
+                    assert info["max_photos"] == 1 and info["extras_allowed"] == 0
+                    assert info["slots"] == [{"slot": "s0", "label": "Photo", "extra": False, "taken": False}]
                     assert (await http.get("/static/crop.js")).status_code == 200
 
-                    # Nothing yet: short wait returns a "not yet" text.
                     res = await mcp.call_tool("get_photo", {"session_id": sid, "wait_seconds": 0})
-                    assert "No photo yet" in res.content[0].text
+                    assert "none taken yet" in res.content[0].text
 
-                    # Agent waits while the phone uploads.
+                    # Agent waits while the phone uploads and sends.
                     waiter = asyncio.create_task(mcp.call_tool("get_photo", {"session_id": sid, "wait_seconds": 30}))
-                    await asyncio.sleep(0.5)
-                    bad = await http.post(f"/api/upload/{sid}", content=b"not an image")
+                    await asyncio.sleep(0.3)
+                    bad = await http.post(f"/api/upload/{sid}/s0", content=b"not an image")
                     assert bad.status_code == 400
-                    up = await http.post(f"/api/upload/{sid}", content=_jpeg_with_exif())
-                    assert up.json() == {"ok": True, "width": 1045, "height": 1568}
+                    assert (await http.post(f"/api/finish/{sid}", json={})).json()["error"] == "no photos"
+                    up = await http.post(f"/api/upload/{sid}/s0", content=_jpeg_with_exif())
+                    assert up.json() == {"ok": True, "slot": "s0", "width": 1045, "height": 1568}
+                    # Extras are not allowed in a single-photo session.
+                    assert (await http.post(f"/api/upload/{sid}/new", content=_jpeg())).status_code == 400
+                    await asyncio.sleep(0.2)
+                    assert not waiter.done()  # uploading alone does not deliver
+                    assert (await http.post(f"/api/finish/{sid}", json={"notes": {"s0": "left side"}})).json()["ok"]
                     res = await asyncio.wait_for(waiter, 10)
 
-                    img_part = res.content[0]
+                    head, label, img_part = res.content
+                    assert head.text.startswith('1 photo for "Photo of the <whiteboard>"')
+                    assert label.text == "Photo (1045x1568) — user's note: left side"
                     assert img_part.type == "image" and img_part.mimeType == "image/jpeg"
                     data = base64.b64decode(img_part.data)
-                    img = Image.open(io.BytesIO(data))
-                    assert img.size == (1045, 1568)  # EXIF rotation applied, capped at 1568
+                    assert Image.open(io.BytesIO(data)).size == (1045, 1568)  # EXIF rotation, capped
                     assert b"SecretPhoneMaker" not in data  # metadata stripped
 
                     # Single use: gone from the server now.
                     assert (await http.get(f"/api/session/{sid}")).status_code == 404
                     res = await mcp.call_tool("get_photo", {"session_id": sid, "wait_seconds": 0})
                     assert "Unknown or expired" in res.content[0].text
-                    up = await http.post(f"/api/upload/{sid}", content=_jpeg_with_exif())
-                    assert up.status_code == 404
+                    assert (await http.post(f"/api/upload/{sid}/s0", content=_jpeg())).status_code == 404
 
     asyncio.run(run())
+
+
+def test_shots_and_extras(server):
+    async def run():
+        async with _mcp(server) as (r, w, _):
+            async with ClientSession(r, w) as mcp:
+                await mcp.initialize()
+                res = await mcp.call_tool("request_photo", {
+                    "title": "The router", "shots": ["Front", "Back", " ", "Serial label"], "max_photos": 5,
+                })
+                assert "shots: Front, Back, Serial label (+ up to 2 extra)" in res.content[0].text
+                sid = _sid(res)
+                async with httpx.AsyncClient(base_url=server) as http:
+                    info = (await http.get(f"/api/session/{sid}")).json()
+                    assert [s["label"] for s in info["slots"]] == ["Front", "Back", "Serial label"]
+                    assert info["extras_allowed"] == 2
+
+                    up = lambda slot, c: http.post(f"/api/upload/{sid}/{slot}", content=_jpeg(c))
+                    assert (await up("s0", (255, 0, 0))).json()["slot"] == "s0"
+                    assert (await up("s2", (0, 255, 0))).json()["slot"] == "s2"
+                    assert (await up("s9", (0, 0, 0))).json()["error"] == "unknown slot"
+                    x0 = (await up("new", (0, 0, 255))).json()["slot"]
+                    x1 = (await up("new", (255, 255, 0))).json()["slot"]
+                    assert (x0, x1) == ("x0", "x1")
+                    assert (await up("new", (0, 0, 0))).json()["error"] == "no more photos allowed"
+                    # Remove an extra: its place frees up, and numbering stays in order.
+                    assert (await http.delete(f"/api/photo/{sid}/{x0}")).json()["ok"]
+                    x2 = (await up("new", (255, 0, 255))).json()["slot"]
+                    # Retake replaces.
+                    await up("s0", (200, 0, 0))
+                    thumb = await http.get(f"/api/photo/{sid}/s0")
+                    assert thumb.headers["content-type"] == "image/jpeg"
+                    assert Image.open(io.BytesIO(thumb.content)).getpixel((5, 5))[0] < 230
+
+                    info = (await http.get(f"/api/session/{sid}")).json()
+                    assert [(s["slot"], s["label"], s["taken"]) for s in info["slots"]] == [
+                        ("s0", "Front", True), ("s1", "Back", False), ("s2", "Serial label", True),
+                        (x1, "Extra 1", True), (x2, "Extra 2", True),
+                    ]
+
+                    res = await mcp.call_tool("get_photo", {"session_id": sid, "wait_seconds": 0})
+                    assert "4 taken so far (Front, Serial label, Extra 1, Extra 2)" in res.content[0].text
+
+                    fin = await http.post(f"/api/finish/{sid}", json={"notes": {x2: "the loose cable", "s1": "ignored"}})
+                    assert fin.json()["ok"]
+                    assert (await up("s1", (0, 0, 0))).json()["error"] == "already sent"
+
+                res = await mcp.call_tool("get_photo", {"session_id": sid, "wait_seconds": 5})
+                c = res.content
+                assert c[0].text.startswith('4 photos for "The router". Not taken: Back.')
+                labels = [p.text for p in c[1::2]]
+                assert labels == [
+                    "Front (800x600)", "Serial label (800x600)", "Extra 1 (800x600)",
+                    "Extra 2 (800x600) — user's note: the loose cable",
+                ]
+                assert all(p.type == "image" for p in c[2::2])
+
+    asyncio.run(run())
+
+
+def test_limits():
+    from app.sessions import MAX_PHOTOS, SessionStore
+
+    store = SessionStore()
+    s = store.create("x", [f"shot {i}" for i in range(20)], max_photos=99)
+    assert len(s.shots) == MAX_PHOTOS and s.max_photos == MAX_PHOTOS and s.extras_allowed == 0
+    s = store.create("x", None, max_photos=0)
+    assert s.shots == ["Photo"] and s.max_photos == 1
+    s = store.create("x", ["a"], max_photos=4)
+    assert s.extras_allowed == 3
 
 
 def test_token_in_query(server):

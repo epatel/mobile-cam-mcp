@@ -19,8 +19,8 @@
     <p class="muted">An MCP server that lets Claude ask for a photo from your phone.</p>
     <ol>
       <li>The agent calls <code>request_photo</code> and shows you a QR code.</li>
-      <li>You scan it, take a photo, optionally straighten it, and send it.</li>
-      <li>The agent calls <code>get_photo</code>, sees the image, and the server deletes it.</li>
+      <li>You scan it, take the photo (or a checklist of photos, plus extras with notes), optionally straighten them, and send.</li>
+      <li>The agent calls <code>get_photo</code>, sees the images, and the server deletes them.</li>
     </ol>
     <p class="label" style="margin-top:20px">Claude Code</p>
     <pre>claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/mcp --header "Authorization: Bearer &lt;token&gt;"</pre>

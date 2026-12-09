@@ -16,12 +16,13 @@ sequenceDiagram
   participant A as Agent
   participant S as mobile-cam server
   participant P as Phone
-  A->>S: request_photo(prompt)
+  A->>S: request_photo(title, shots, max_photos)
   S-->>A: session_id, link, QR (text + PNG)
   A-->>P: user scans QR shown in chat
-  P->>S: GET /s/<id> (page), POST /api/upload/<id>
+  P->>S: GET /s/<id> (page), POST /api/upload/<id>/<slot> per photo
+  P->>S: POST /api/finish/<id> (notes) — "Send"
   A->>S: get_photo(session_id) — long-polls ≤240s
-  S-->>A: JPEG (≤1568px, no EXIF) — then deleted
+  S-->>A: label + JPEG per photo (≤1568px, no EXIF) — then deleted
   P->>S: polls /api/session/<id> → 404 = "Delivered"
 ```
 
@@ -29,12 +30,24 @@ sequenceDiagram
 
 | Tool | What it does |
 |---|---|
-| `request_photo(prompt="")` | Creates a 15-minute single-use session. Returns the link, a Unicode QR code to paste into the chat, and a PNG QR. |
-| `get_photo(session_id, wait_seconds=120)` | Waits for the upload (max 240s per call; call again to keep waiting). Returns the image and deletes it. |
+| `request_photo(title="", shots=None, max_photos=1)` | Creates a 15-minute single-use session. `shots` names the photos to take (a checklist on the phone); `max_photos` above `len(shots)` lets the user add extra photos (at most 10 in all). Returns the link, a Unicode QR code to paste into the chat, and a PNG QR. `prompt` still works as the old name of `title`. |
+| `get_photo(session_id, wait_seconds=120)` | Waits until the user taps Send (max 240s per call; call again to keep waiting, and it reports progress such as "2 taken so far"). Returns each photo after its label and the user's note, names any shot that was skipped, and deletes everything. |
+
+```python
+request_photo(title="The router", shots=["Front", "Back", "Serial label"], max_photos=5)
+# get_photo → "4 photos for "The router". Not taken: Back."
+#             "Front (1568x1176)", <image>, "Serial label (...)", <image>,
+#             "Extra 1 (...) — user's note: the loose cable", <image>, ...
+```
 
 ## Phone page
 
-- Take a photo (rear camera) or choose one from the library.
+- **One photo** (the default): a shutter button, preview, Send.
+- **Several photos**: a checklist of the named shots. Each photo is taken (rear camera, or
+  from the library), previewed, optionally straightened, and uploaded right away.
+  Retake replaces it; each photo can get a short note for the agent. **Add extra photo**
+  adds photos the agent didn't ask for, up to `max_photos`. **Send** finishes; if a
+  named shot is missing it asks once ("Send without Back?").
 - **Straighten**: drag four corner knobs (offset from the corner so your finger
   doesn't hide it; a loupe magnifies the corner while dragging). The quad is
   warped to a rectangle whose **aspect ratio is recovered from the
@@ -42,7 +55,7 @@ sequenceDiagram
   from the quad, then the true width/height), so a tilted A4 page comes out
   A4-shaped. It falls back to averaging edge lengths when the geometry is
   degenerate. Tested in `tests/aspect.test.js`.
-- After sending, the page shows "Delivered" once the agent has fetched it.
+- After sending, the page shows "Delivered" once the agent has fetched the photos.
 
 ## Privacy
 

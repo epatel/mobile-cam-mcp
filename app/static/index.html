@@ -28,39 +28,51 @@
       <p class="muted" id="gone-text">This photo request has expired or was already delivered. Ask your agent for a new one.</p>
     </section>
 
-    <!-- capture -->
+    <!-- single photo: big shutter -->
     <section class="view" data-view="capture" hidden>
       <p class="label">Your agent asks for</p>
-      <h1 id="prompt">A photo</h1>
-      <label class="shutter" for="cam-input">
+      <h1 class="title">A photo</h1>
+      <button type="button" class="shutter" data-take="camera">
         <span class="shutter-ring"><span class="shutter-core"></span></span>
         <span>Take photo</span>
-      </label>
-      <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
-      <label class="link" for="lib-input">or choose from library</label>
-      <input id="lib-input" type="file" accept="image/*" hidden>
+      </button>
+      <button type="button" class="link" data-take="library">or choose from library</button>
     </section>
 
-    <!-- preview -->
+    <!-- several photos: checklist -->
+    <section class="view" data-view="list" hidden>
+      <p class="label">Your agent asks for</p>
+      <h1 class="title">Photos</h1>
+      <ul class="slots" id="slots"></ul>
+      <button type="button" class="btn ghost add-extra" id="btn-extra">+ Add extra photo</button>
+      <div class="send-bar">
+        <p class="meta" id="send-meta"></p>
+        <button type="button" class="btn primary" id="btn-send-all" disabled>Send</button>
+      </div>
+    </section>
+
+    <!-- preview of one photo -->
     <section class="view" data-view="preview" hidden>
+      <p class="label" id="preview-label"></p>
       <div class="stage"><img id="preview-img" alt="Photo preview"></div>
       <p class="meta" id="preview-meta"></p>
       <div class="actions">
         <button type="button" class="btn ghost" id="btn-retake">Retake</button>
         <button type="button" class="btn ghost" id="btn-straighten">Straighten</button>
-        <button type="button" class="btn primary" id="btn-send">Send</button>
+        <button type="button" class="btn primary" id="btn-use">Use</button>
       </div>
     </section>
 
-    <!-- sending / sent -->
+    <!-- sent -->
     <section class="view" data-view="sent" hidden>
       <div class="check" aria-hidden="true">✓</div>
       <h1 id="sent-title">Sent</h1>
       <p class="muted" id="sent-text">Waiting for your agent to pick it up…</p>
-      <button type="button" class="btn ghost" id="btn-again">Send a different photo</button>
     </section>
 
     <p class="error" id="error" role="alert" hidden></p>
+    <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
+    <input id="lib-input" type="file" accept="image/*" hidden>
   </main>
 
   <script src="../static/crop.js"></script>

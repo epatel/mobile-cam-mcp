@@ -1,0 +1,18 @@
+[Unit]
+Description=Mobile Camera MCP — phone photos for agents
+After=network.target
+
+[Service]
+Type=simple
+User=epatel
+WorkingDirectory=/home/epatel/mobile-cam
+EnvironmentFile=/home/epatel/mobile-cam/.env
+# Single process on purpose: photo sessions live in memory.
+ExecStart=/home/epatel/mobile-cam/venv/bin/python -m app.server
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

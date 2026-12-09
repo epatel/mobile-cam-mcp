@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0e0f10">
+  <title>Photo for your agent</title>
+  <link rel="stylesheet" href="../static/cam.css">
+</head>
+<body>
+  <main id="app">
+    <header class="top">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="brand">mobile-cam</span>
+      <span class="timer" id="timer"></span>
+    </header>
+
+    <!-- loading -->
+    <section class="view" data-view="loading">
+      <p class="muted">Connecting…</p>
+    </section>
+
+    <!-- expired / delivered -->
+    <section class="view" data-view="gone" hidden>
+      <h1 id="gone-title">Link expired</h1>
+      <p class="muted" id="gone-text">This photo request has expired or was already delivered. Ask your agent for a new one.</p>
+    </section>
+
+    <!-- capture -->
+    <section class="view" data-view="capture" hidden>
+      <p class="label">Your agent asks for</p>
+      <h1 id="prompt">A photo</h1>
+      <label class="shutter" for="cam-input">
+        <span class="shutter-ring"><span class="shutter-core"></span></span>
+        <span>Take photo</span>
+      </label>
+      <input id="cam-input" type="file" accept="image/*" capture="environment" hidden>
+      <label class="link" for="lib-input">or choose from library</label>
+      <input id="lib-input" type="file" accept="image/*" hidden>
+    </section>
+
+    <!-- preview -->
+    <section class="view" data-view="preview" hidden>
+      <div class="stage"><img id="preview-img" alt="Photo preview"></div>
+      <p class="meta" id="preview-meta"></p>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="btn-retake">Retake</button>
+        <button type="button" class="btn ghost" id="btn-straighten">Straighten</button>
+        <button type="button" class="btn primary" id="btn-send">Send</button>
+      </div>
+    </section>
+
+    <!-- sending / sent -->
+    <section class="view" data-view="sent" hidden>
+      <div class="check" aria-hidden="true">✓</div>
+      <h1 id="sent-title">Sent</h1>
+      <p class="muted" id="sent-text">Waiting for your agent to pick it up…</p>
+      <button type="button" class="btn ghost" id="btn-again">Send a different photo</button>
+    </section>
+
+    <p class="error" id="error" role="alert" hidden></p>
+  </main>
+
+  <script src="../static/crop.js"></script>
+  <script src="../static/cam.js"></script>
+</body>
+</html>

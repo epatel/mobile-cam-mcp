@@ -63,8 +63,48 @@ claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/m
   --header "Authorization: Bearer $TOKEN"
 ```
 
+Or as JSON, in the `mcpServers` config that most clients read (`.mcp.json` in
+a project, `~/.claude.json`, Cursor, VS Code, ...):
+
+```json
+{
+  "mcpServers": {
+    "mobile-cam": {
+      "type": "http",
+      "url": "https://ai.memention.net/mobile-cam/mcp",
+      "headers": {
+        "Authorization": "Bearer <token>"
+      }
+    }
+  }
+}
+```
+
+Clients that only start local (stdio) servers, such as Claude Desktop's
+`claude_desktop_config.json`, can reach it via
+[`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "mobile-cam": {
+      "command": "npx",
+      "args": [
+        "-y", "mcp-remote",
+        "https://ai.memention.net/mobile-cam/mcp",
+        "--header", "Authorization: Bearer <token>"
+      ]
+    }
+  }
+}
+```
+
 Clients that can't set headers (e.g. claude.ai custom connectors) can use
 `https://ai.memention.net/mobile-cam/mcp?token=<token>`.
+
+Keep the token out of files you commit: a `.mcp.json` with a real token
+belongs in `.gitignore`, or use `${MOBILE_CAM_TOKEN}` (Claude Code expands
+environment variables in `.mcp.json`).
 
 ## Development
 

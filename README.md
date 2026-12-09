@@ -3,6 +3,8 @@
 [![Code health](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/epatel/mobile-cam-mcp/badges/aihealth.json)](https://github.com/epatel/mobile-cam-mcp/actions/workflows/health.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+<a href="https://claude.ai"><img src="made-with-claude.png" height="32" alt="Made with Claude"></a>
+
 Gives an agent a camera: your phone. The agent asks for a photo, shows a QR
 code, you scan it, take (and optionally straighten) a photo, and the agent
 gets the image. The server forgets it as soon as the agent has it.

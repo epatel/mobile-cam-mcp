@@ -1,5 +1,8 @@
 # mobile-cam MCP
 
+[![Code health](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/epatel/mobile-cam-mcp/badges/aihealth.json)](https://github.com/epatel/mobile-cam-mcp/actions/workflows/health.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Gives an agent a camera: your phone. The agent asks for a photo, shows a QR
 code, you scan it, take (and optionally straighten) a photo, and the agent
 gets the image. The server forgets it as soon as the agent has it.
@@ -85,3 +88,7 @@ record-play-request).
 - nginx: `include /home/epatel/mobile-cam/deploy/mobile-cam.nginx.conf;` in
   the 443 server block of `/etc/nginx/sites-enabled/ai.memention.net`
   (backup at `/home/epatel/ai.memention.net.bak-mobile-cam`).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

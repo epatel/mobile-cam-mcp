@@ -1,0 +1,55 @@
+name: Code health
+
+# Scores the code with aihealth (https://github.com/epatel/ai-health) on each push to main
+# and publishes the README badge: shields.io endpoint JSON on the `badges` branch, which
+# holds that one file in a single commit.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# actions are pinned to commit SHAs (a moved tag can't change what runs).
+permissions:
+  contents: read
+
+concurrency:
+  group: health-badge
+  cancel-in-progress: true
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # pushes aihealth.json to the `badges` branch; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      # aihealth is not on PyPI: install the v0.8.1 release by its commit
+      - name: Install aihealth
+        run: python -m pip install -q "aihealth @ git+https://github.com/epatel/ai-health@78f091bad7ab79df679a454915fec103564b2c57"
+      - name: Score
+        run: |
+          aihealth scan --format badge . > "$RUNNER_TEMP/aihealth.json"
+          cat "$RUNNER_TEMP/aihealth.json"
+      - name: Publish the badge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          published="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/badges/aihealth.json"
+          if curl -fsSL "$published" | cmp -s - "$RUNNER_TEMP/aihealth.json"; then
+            echo "score unchanged; nothing to publish"
+            exit 0
+          fi
+          mkdir "$RUNNER_TEMP/badges" && cd "$RUNNER_TEMP/badges"
+          git init -q -b badges
+          cp "$RUNNER_TEMP/aihealth.json" .
+          git add aihealth.json
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Code health badge for ${GITHUB_SHA::7}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges

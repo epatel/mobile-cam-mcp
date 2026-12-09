@@ -134,15 +134,33 @@ Code: `app/server.py` (FastMCP tools + phone routes + token gate),
 `app/static/` (phone page; `crop.js` is the straighten editor, adapted from
 record-play-request).
 
-## Server layout (first-time setup, already done)
+## Hosting it yourself
 
-- Code in `/home/epatel/mobile-cam`, venv in `venv/`, config in `.env`
-  (`MOBILE_CAM_TOKEN`, `MOBILE_CAM_PUBLIC_URL`, `MOBILE_CAM_PORT=8097`).
-- systemd unit `mobile-cam.service` (copied from `deploy/`). Runs a single
-  process on purpose, because sessions live in memory.
-- nginx: `include /home/epatel/mobile-cam/deploy/mobile-cam.nginx.conf;` in
-  the 443 server block of `/etc/nginx/sites-enabled/ai.memention.net`
-  (backup at `/home/epatel/ai.memention.net.bak-mobile-cam`).
+What an agent (or a person) needs to know to run it somewhere else:
+
+- **Process:** Python 3.11+, `pip install -r requirements.txt` in a venv, then
+  `python -m app.server`. It is one uvicorn process serving both the MCP endpoint
+  (`/mcp`, Streamable HTTP, stateless) and the phone page (`/s/<id>`, `/api/...`,
+  `/static/...`). Run **exactly one** process: photo sessions live in memory.
+- **Config** (environment, e.g. an `.env` read by systemd):
+
+  | Variable | Meaning |
+  |---|---|
+  | `MOBILE_CAM_TOKEN` | Shared secret for `/mcp` (Bearer header or `?token=`). Required. |
+  | `MOBILE_CAM_PUBLIC_URL` | Public base URL, used to build the phone links in the QR codes, e.g. `https://example.org/mobile-cam`. |
+  | `MOBILE_CAM_ALLOWED_HOSTS` | Host names accepted on `/mcp`. **Set it to your domain**: the default only allows `ai.memention.net`, so anything else gets `421 Misdirected Request`. |
+  | `MOBILE_CAM_ALLOWED_ORIGINS` | Allowed `Origin` values, e.g. `https://example.org`. |
+  | `MOBILE_CAM_HOST`, `MOBILE_CAM_PORT` | Bind address, default `127.0.0.1:8097`. |
+
+- **Reverse proxy:** use HTTPS, because the token and the photos travel over it. The
+  app works under any path prefix, so strip the prefix when you
+  proxy to it. Also: a read timeout of at least 300 s (`get_photo` waits up to 240 s),
+  a request body limit of 20 MB, no response buffering, and no access logging for the
+  prefix, because URLs carry the token and photo session ids.
+- **Examples:** `deploy/mobile-cam.nginx.conf` and `deploy/mobile-cam.service` are the
+  files used for ai.memention.net, with that server's paths and user. `make deploy`
+  (with `HOST=` and `REMOTE_DIR=`) rsyncs the code, installs the requirements and
+  restarts the service.
 
 ## License
 

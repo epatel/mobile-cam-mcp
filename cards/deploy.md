@@ -12,6 +12,7 @@ How mobile-cam runs on the `ai` VPS (ai.memention.net) and how to change it. Rea
 | systemd unit | `/etc/systemd/system/mobile-cam.service` (copy of `deploy/mobile-cam.service`) |
 | nginx | `include /home/epatel/mobile-cam/deploy/mobile-cam.nginx.conf;` inside the 443 server block of `/etc/nginx/sites-enabled/ai.memention.net`, after the sl-mcp include |
 | Port | 127.0.0.1:8097 |
+| nginx site backup (before the include was added) | `/home/epatel/ai.memention.net.bak-mobile-cam` |
 
 `.env` keys: `MOBILE_CAM_HOST`, `MOBILE_CAM_PORT`, `MOBILE_CAM_PUBLIC_URL`
 (`https://ai.memention.net/mobile-cam`, used to build phone links), `MOBILE_CAM_TOKEN`.

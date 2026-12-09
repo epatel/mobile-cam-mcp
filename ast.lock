@@ -1,0 +1,118 @@
+{
+  "org": {
+    "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+    "label": "HEAD",
+    "ref": null,
+    "repo": "epatel/ast-repo",
+    "set": "python-service"
+  },
+  "sources": {
+    "agent-skills": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "label": "v2026.12.06",
+      "ref": "latest-tag",
+      "repo": "epatel/agent-skills"
+    },
+    "org": {
+      "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+      "label": "HEAD",
+      "ref": null,
+      "repo": "."
+    },
+    "project-setup": {
+      "commit": "fdfe28fed8bd8a1fd478dd32bf4d2c407346eaba",
+      "label": "v1.1.1",
+      "ref": "latest-tag",
+      "repo": "epatel/project-setup"
+    }
+  },
+  "tools": {
+    "agent-skills:skill/adt-types": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/adt-types",
+      "hash": "sha256:51574dd02c96cff1f0549a35de1653ca2f584f0b58822ee513ff28ec1dec181f",
+      "path": "adt-types",
+      "tree": "d215632582b3daf9fe8cb03d8afebce492a0b437"
+    },
+    "agent-skills:skill/clean-modules": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/clean-modules",
+      "hash": "sha256:09e159b73ec3ffcb695bfdb7261f419444f5112b01b036e95bf0c2aeb6368615",
+      "path": "clean-modules",
+      "tree": "a1887c12f1c92e0f90504726f82e8b507c6ccaef"
+    },
+    "agent-skills:skill/double-check": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/double-check",
+      "hash": "sha256:cd7a54811598ace522f3c9dba5828cd04c5aed2ccb0eb1a4db9fbf0b4c4f254b",
+      "path": "double-check",
+      "tree": "d8db7df70f2b4920a8e6f3335137ed68784d6f03"
+    },
+    "agent-skills:skill/focused-refactor": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/focused-refactor",
+      "hash": "sha256:9dac5ae01b4394751809976b5bac306ab707a7fa87e0a99808002ede8672e27c",
+      "path": "focused-refactor",
+      "tree": "f68fb3d3ec6eaa9168adf0ddd258bb35cd3e6541"
+    },
+    "agent-skills:skill/makefile-actions": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/makefile-actions",
+      "hash": "sha256:bd30286fdde07b3ef8be2c2e512edf42155ed35201c11e6149e408a7ab4a5611",
+      "path": "makefile-actions",
+      "tree": "fe66eb8ca56d0da91f6e2c4a62123ce3ff64c785"
+    },
+    "agent-skills:skill/minimal-repro": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/minimal-repro",
+      "hash": "sha256:8c2c11044818741063b8194311144a3efe8edbd117babd6eed3aa5fdcdc33c1c",
+      "path": "minimal-repro",
+      "tree": "5011bb0c1cc42cdaee9ce0fefd8e1ad423f60308"
+    },
+    "agent-skills:skill/review-agentic-setup": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/review-agentic-setup",
+      "hash": "sha256:d08b3de25ccfd72280083973178348e48687deb9b0ca222a8e8257dfdc0b6e3d",
+      "path": "review-agentic-setup",
+      "tree": "1d36b0551513c9f9867842bbb2dfa464a3978468"
+    },
+    "agent-skills:skill/state-machines": {
+      "commit": "366c532c5ecd42ba96378a3b0ec729200985ee65",
+      "dest": ".claude/skills/state-machines",
+      "hash": "sha256:2d63a5e8cc68da57df8aa651d0634f527a411f0405b194db0c9c519a1bc24387",
+      "path": "state-machines",
+      "tree": "07fd19b90c02be2244a20f41077d80682ab20eb4"
+    },
+    "org:card/agent-setup": {
+      "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+      "dest": "cards/agent-setup.md",
+      "hash": "sha256:42172e27514f92305c8031051aea1e8f6d69ed7027be2a3b7c51de5dfda3540a",
+      "path": "cards/agent-setup.md",
+      "tree": "1e60f5bf3ba0dfaf7dd81aad3a8c4386e17d4f54",
+      "trigger": "adding, changing or updating a skill, command, script or card"
+    },
+    "org:card/standing-defaults": {
+      "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+      "dest": "cards/standing-defaults.md",
+      "hash": "sha256:da98bee5e09113175e4ffc2e5b459025e2e1b46fa126eda24534635550ece72a",
+      "path": "cards/standing-defaults.md",
+      "tree": "a6e02569c5ffc6a0ed05e9e5613dc659b2cb04e8",
+      "trigger": "installing a Python dependency, or changing a stored schema"
+    },
+    "org:command/check-agent-docs": {
+      "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+      "dest": ".claude/commands/check-agent-docs.md",
+      "hash": "sha256:451413c0db8986d7919f03c7b6640caf1cd6a44d2956edea325cb05b1eb6e3ae",
+      "path": "commands/check-agent-docs.md",
+      "tree": "3e55244bb07d5d53a9b7538182a5afc5c5cd87e0"
+    },
+    "org:script/check-agent-docs.py": {
+      "commit": "dfeb2d3bf54dce426a2468d128cb378655aa715f",
+      "dest": ".claude/scripts/check-agent-docs.py",
+      "hash": "sha256:bde54807f83e216c3ec230efe2c7116827934ca3c2178d6f7b8512276d2fc11b",
+      "path": "scripts/check-agent-docs.py",
+      "tree": "ffcbca1cb78e02178af6f4b56b9789c34363eb94"
+    }
+  },
+  "version": 1
+}

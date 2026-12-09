@@ -1,7 +1,7 @@
 HOST ?= ai
 REMOTE_DIR ?= /home/epatel/mobile-cam
 
-.PHONY: venv test run deploy logs
+.PHONY: venv test run deploy logs tools tools_update
 
 venv:
 	uv venv -q venv --python 3.12
@@ -23,3 +23,13 @@ deploy:
 
 logs:
 	ssh $(HOST) 'journalctl -u mobile-cam -n 50 --no-pager'
+
+# Agent tools (skills, cards) managed by ast: https://epatel.github.io/ai-setup-tool/
+tools:
+	@command -v ast >/dev/null || { echo "ast is not installed: see https://epatel.github.io/ai-setup-tool/"; exit 1; }
+	ast status
+
+tools_update:
+	@command -v ast >/dev/null || { echo "ast is not installed: see https://epatel.github.io/ai-setup-tool/"; exit 1; }
+	ast update
+	git diff --stat

@@ -1,0 +1,12 @@
+# ast (AI setup tool) config. Commit this file and ast.lock with the project.
+version = 1
+
+[org]
+repo = "epatel/ast-repo"
+set = "python-service"
+
+[tools]
+add = [
+    "agent-skills:skill/double-check",
+    "org:card/standing-defaults",
+]

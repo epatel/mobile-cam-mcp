@@ -71,13 +71,11 @@ request_photo(title="The router", shots=["Front", "Back", "Serial label"], max_p
 Get a token from the admin page, https://ai.memention.net/mobile-cam/admin
 (sign in with the admin password): generate one per client, with an expiry,
 and revoke it when that client is gone. The page shows the token once, with a
-ready-made `mcpServers` JSON to copy. The shared token in the server's `.env`
-also still works:
+ready-made `mcpServers` JSON to copy. Then, in Claude Code:
 
 ```sh
-TOKEN=$(ssh ai 'grep ^MOBILE_CAM_TOKEN= /home/epatel/mobile-cam/.env | cut -d= -f2-')
 claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/mcp \
-  --header "Authorization: Bearer $TOKEN"
+  --header "Authorization: Bearer <token>"
 ```
 
 Or as JSON, in the `mcpServers` config that most clients read (`.mcp.json` in
@@ -151,7 +149,7 @@ What an agent (or a person) needs to know to run it somewhere else:
 
   | Variable | Meaning |
   |---|---|
-  | `MOBILE_CAM_TOKEN` | Shared secret for `/mcp` (Bearer header or `?token=`). Optional if the admin page is on. |
+  | `MOBILE_CAM_TOKEN` | Optional fixed token for `/mcp` (Bearer header or `?token=`) that the admin page cannot expire or revoke. Leave it out if you use the admin page. |
   | `MOBILE_CAM_ADMIN_PASSWORD` | Turns on the admin page at `/admin`, where you generate, re-date and revoke tokens. At least 12 characters. One of this and `MOBILE_CAM_TOKEN` is required. |
   | `MOBILE_CAM_DB` | SQLite file for the admin page's tokens (only hashes are stored), default `data/mobile-cam.db`. Keep it out of deploys that delete files. |
   | `MOBILE_CAM_PUBLIC_URL` | Public base URL, used to build the phone links in the QR codes, e.g. `https://example.org/mobile-cam`. |

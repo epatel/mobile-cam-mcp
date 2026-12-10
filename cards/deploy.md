@@ -16,12 +16,13 @@ How mobile-cam runs on the `ai` VPS (ai.memention.net) and how to change it. Rea
 | nginx site backup (before the include was added) | `/home/epatel/ai.memention.net.bak-mobile-cam` |
 
 `.env` keys: `MOBILE_CAM_HOST`, `MOBILE_CAM_PORT`, `MOBILE_CAM_PUBLIC_URL`
-(`https://ai.memention.net/mobile-cam`, used to build phone links), `MOBILE_CAM_TOKEN`,
+(`https://ai.memention.net/mobile-cam`, used to build phone links) and
 `MOBILE_CAM_ADMIN_PASSWORD` (turns on `/admin`; optional `MOBILE_CAM_DB` moves the database).
-Optional: `MOBILE_CAM_ALLOWED_HOSTS`, `MOBILE_CAM_ALLOWED_ORIGINS` (DNS-rebinding
-protection) and `MOBILE_CAM_LOG_LEVEL`. The server refuses to start without a token
-unless `MOBILE_CAM_ALLOW_NO_AUTH=1` (local `make run` only), and also starts with just
-the admin password.
+There is no `MOBILE_CAM_TOKEN` on this server (removed 2026-12-10): every client uses an
+admin-page token. Optional: `MOBILE_CAM_ALLOWED_HOSTS`, `MOBILE_CAM_ALLOWED_ORIGINS` (DNS-rebinding
+protection) and `MOBILE_CAM_LOG_LEVEL`. The server refuses to start with neither
+`MOBILE_CAM_TOKEN` nor `MOBILE_CAM_ADMIN_PASSWORD` unless `MOBILE_CAM_ALLOW_NO_AUTH=1`
+(local `make run` only).
 
 ## Routine deploy
 
@@ -44,18 +45,19 @@ restarts the unit and prints `active`. Check from outside afterwards:
 
 ## Tokens
 
-`/mcp` accepts the `.env` token or any active token from the admin page
+`/mcp` accepts any active token from the admin page
 (`https://ai.memention.net/mobile-cam/admin`). Admin tokens are stored as SHA-256 hashes
 in SQLite (`app/tokens.py`, forward-only `MIGRATIONS` list with `PRAGMA user_version`);
 revoked or expired ones fail at once, no restart. Admin sign-ins are in memory, so a
 restart signs the admin out. Ten wrong passwords in 15 minutes lock sign-in for the rest
 of that window (for everyone: there is no per-IP limit).
 
-Rotate the `.env` token by editing `MOBILE_CAM_TOKEN` in the server `.env` and restarting. Every client
-must then be updated, e.g.
-`claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/mcp --header "Authorization: Bearer <token>"`.
-Read it with `ssh ai 'grep ^MOBILE_CAM_TOKEN= /home/epatel/mobile-cam/.env'`. Never
-write the token into the repo, a card or chat output.
+(It would also accept a `MOBILE_CAM_TOKEN` from `.env`, which never expires; this server
+has none.) To replace a client's token: generate a new one on the admin page, update the
+client (`claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/mcp
+--header "Authorization: Bearer <token>"`), then revoke the old one. The admin password
+is `MOBILE_CAM_ADMIN_PASSWORD` in the server `.env`; changing it needs a restart. Never
+write a token or the password into the repo, a card or chat output.
 
 ## Debugging
 

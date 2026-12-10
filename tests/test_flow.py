@@ -28,11 +28,18 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+ADMIN_PASSWORD = "test-admin-password"
+
+
 @pytest.fixture(scope="module")
-def server():
+def server(tmp_path_factory):
     port = _free_port()
     base = f"http://127.0.0.1:{port}"
-    env = dict(os.environ, MOBILE_CAM_PORT=str(port), MOBILE_CAM_TOKEN=TOKEN, MOBILE_CAM_PUBLIC_URL=base)
+    env = dict(
+        os.environ, MOBILE_CAM_PORT=str(port), MOBILE_CAM_TOKEN=TOKEN, MOBILE_CAM_PUBLIC_URL=base,
+        MOBILE_CAM_ADMIN_PASSWORD=ADMIN_PASSWORD,
+        MOBILE_CAM_DB=str(tmp_path_factory.mktemp("db") / "test.db"),
+    )
     proc = subprocess.Popen([sys.executable, "-m", "app.server"], cwd=ROOT, env=env)
     for _ in range(100):
         try:
@@ -217,3 +224,56 @@ def test_token_in_query(server):
                 assert (await mcp.list_tools()).tools
 
     asyncio.run(run())
+
+
+def _list_tools(server, token) -> int:
+    """Status of an MCP request with this token: 200 if it is accepted."""
+    r = httpx.post(
+        server + "/mcp",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream"},
+        json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+    )
+    return r.status_code
+
+
+def test_admin_tokens(server):
+    admin = httpx.Client(base_url=server + "/admin/api/", headers={"X-Admin": "1"})
+    assert admin.get("tokens").status_code == 401
+    assert admin.post("login", json={"password": "nope"}).status_code == 401
+    r = admin.post("login", json={"password": ADMIN_PASSWORD})
+    assert r.status_code == 200 and "httponly" in r.headers["set-cookie"].lower()
+
+    # CSRF guard: mutations need the X-Admin header
+    assert admin.post("tokens", json={"name": "x"}, headers={"X-Admin": ""}).status_code == 403
+
+    soon = int(time.time()) + 3600
+    r = admin.post("tokens", json={"name": "laptop", "expires_at": soon}).json()
+    token, tid = r["token"], r["entry"]["id"]
+    assert r["entry"]["status"] == "active" and token.startswith(r["entry"]["prefix"])
+    assert token not in admin.get("tokens").text  # only shown once
+    assert _list_tools(server, token) == 200
+    assert _list_tools(server, TOKEN) == 200  # the .env token still works
+
+    assert admin.patch(f"tokens/{tid}", json={"expires_at": int(time.time()) - 5}).status_code == 400
+    assert admin.patch(f"tokens/{tid}", json={"expires_at": None}).json()["entry"]["expires_at"] is None
+    assert admin.delete(f"tokens/{tid}").status_code == 409  # still active
+
+    assert admin.post(f"tokens/{tid}/revoke").json()["entry"]["status"] == "revoked"
+    assert _list_tools(server, token) == 401
+    assert admin.patch(f"tokens/{tid}", json={"expires_at": soon}).status_code == 404
+    assert admin.delete(f"tokens/{tid}").status_code == 200
+    assert admin.get("tokens").json()["tokens"] == []
+
+    admin.post("logout")
+    assert admin.get("tokens").status_code == 401
+
+
+def test_token_expiry(tmp_path):
+    from app.tokens import TokenStore
+
+    store = TokenStore(tmp_path / "t.db")
+    token, entry = store.create("old", int(time.time()) + 1)
+    assert store.check(token) and not store.check(token + "x") and not store.check("")
+    store.db.execute("UPDATE token SET expires_at = ? WHERE id = ?", (int(time.time()) - 1, entry["id"]))
+    assert not store.check(token) and store.get(entry["id"])["status"] == "expired"
+    assert TokenStore(tmp_path / "t.db").list()[0]["name"] == "old"  # reopening re-runs no migration

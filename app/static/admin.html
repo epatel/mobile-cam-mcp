@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>mobile-cam admin</title>
+  <link rel="icon" type="image/svg+xml" href="static/favicon.svg">
+  <link rel="stylesheet" href="static/cam.css">
+  <link rel="stylesheet" href="static/admin.css">
+</head>
+<body>
+  <main id="app" class="admin">
+    <header class="top"><span class="dot"></span><span class="brand">mobile-cam admin</span>
+      <button id="btn-logout" class="link timer" hidden>Sign out</button></header>
+
+    <p id="error" class="error" hidden></p>
+
+    <form id="login" hidden>
+      <h1>Sign in</h1>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Admin password" required>
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+
+    <section id="panel" hidden>
+      <h1>Access tokens</h1>
+      <p class="muted">Tokens let an MCP client use <code id="mcp-url"></code>. A token is shown once, when it is created; only a hash is stored.</p>
+
+      <form id="create" class="card">
+        <p class="label">New token</p>
+        <input id="name" maxlength="80" placeholder="Name, e.g. laptop Claude Code" required>
+        <div class="row">
+          <select id="expiry">
+            <option value="1">1 day</option>
+            <option value="7">7 days</option>
+            <option value="30" selected>30 days</option>
+            <option value="90">90 days</option>
+            <option value="365">1 year</option>
+            <option value="never">Never expires</option>
+            <option value="date">Pick a date…</option>
+          </select>
+          <input id="expiry-date" type="date" hidden>
+          <button class="btn primary" type="submit">Generate</button>
+        </div>
+      </form>
+
+      <div id="new-token" class="card fresh" hidden>
+        <p class="label">Copy it now: it will not be shown again</p>
+        <pre id="new-token-value"></pre>
+        <div class="row"><button id="btn-copy" class="btn small">Copy token</button>
+          <button id="btn-copy-json" class="btn small ghost">Copy mcpServers JSON</button>
+          <button id="btn-dismiss" class="btn small ghost">Done</button></div>
+      </div>
+
+      <ul id="tokens"></ul>
+      <p id="empty" class="muted" hidden>No tokens yet.</p>
+    </section>
+  </main>
+  <script src="static/admin.js"></script>
+</body>
+</html>

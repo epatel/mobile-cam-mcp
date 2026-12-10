@@ -1,0 +1,29 @@
+#app.admin { max-width: 720px; justify-content: flex-start; gap: 4px; }
+.admin h1 { margin-top: 28px; }
+.admin form#login { display: flex; flex-direction: column; gap: 12px; max-width: 360px; }
+.admin code { font-family: var(--mono); color: var(--text); overflow-wrap: anywhere; }
+.admin input, .admin select {
+  appearance: none; font: 15px/1.2 var(--sans); color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+}
+.admin select { padding-right: 28px; }
+.admin input:focus, .admin select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.admin .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.admin .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.admin .card.fresh { border-color: var(--ok); }
+.admin pre { margin: 0; font: 13px/1.5 var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--ok); }
+.admin .error { margin: 12px 0 0; }
+.admin .top .link { margin: 0 0 0 auto; cursor: pointer; text-decoration: underline; font: inherit; color: var(--muted); }
+
+#tokens { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tok { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.tok.revoked, .tok.expired { opacity: .55; }
+.tok-body { flex: 1; min-width: 200px; }
+.tok-name { font-weight: 600; overflow-wrap: anywhere; }
+.tok-meta { font: 12px/1.5 var(--mono); color: var(--muted); }
+.badge { font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
+.badge.active { color: var(--ok); border: 1px solid var(--ok); }
+.badge.expired { color: var(--accent); border: 1px solid var(--accent); }
+.badge.revoked { color: var(--muted); border: 1px solid var(--muted); }
+.tok .edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%; }
+.tok .edit input { padding: 8px; }

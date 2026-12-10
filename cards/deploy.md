@@ -9,16 +9,19 @@ How mobile-cam runs on the `ai` VPS (ai.memention.net) and how to change it. Rea
 | Code (rsynced `app/`, `deploy/`, `requirements.txt`) | `/home/epatel/mobile-cam/` |
 | venv | `/home/epatel/mobile-cam/venv/` (server's own; not synced) |
 | Config | `/home/epatel/mobile-cam/.env` (mode 600; never synced, never commit) |
+| Token database | `/home/epatel/mobile-cam/data/mobile-cam.db` (mode 600; outside the rsynced dirs, so `--delete` never touches it) |
 | systemd unit | `/etc/systemd/system/mobile-cam.service` (copy of `deploy/mobile-cam.service`) |
 | nginx | `include /home/epatel/mobile-cam/deploy/mobile-cam.nginx.conf;` inside the 443 server block of `/etc/nginx/sites-enabled/ai.memention.net`, after the sl-mcp include |
 | Port | 127.0.0.1:8097 |
 | nginx site backup (before the include was added) | `/home/epatel/ai.memention.net.bak-mobile-cam` |
 
 `.env` keys: `MOBILE_CAM_HOST`, `MOBILE_CAM_PORT`, `MOBILE_CAM_PUBLIC_URL`
-(`https://ai.memention.net/mobile-cam`, used to build phone links), `MOBILE_CAM_TOKEN`.
+(`https://ai.memention.net/mobile-cam`, used to build phone links), `MOBILE_CAM_TOKEN`,
+`MOBILE_CAM_ADMIN_PASSWORD` (turns on `/admin`; optional `MOBILE_CAM_DB` moves the database).
 Optional: `MOBILE_CAM_ALLOWED_HOSTS`, `MOBILE_CAM_ALLOWED_ORIGINS` (DNS-rebinding
 protection) and `MOBILE_CAM_LOG_LEVEL`. The server refuses to start without a token
-unless `MOBILE_CAM_ALLOW_NO_AUTH=1` (local `make run` only).
+unless `MOBILE_CAM_ALLOW_NO_AUTH=1` (local `make run` only), and also starts with just
+the admin password.
 
 ## Routine deploy
 
@@ -39,9 +42,16 @@ restarts the unit and prints `active`. Check from outside afterwards:
   session ids).
 - Do not add workers or a second instance: sessions are in process memory.
 
-## Token
+## Tokens
 
-Rotate by editing `MOBILE_CAM_TOKEN` in the server `.env` and restarting. Every client
+`/mcp` accepts the `.env` token or any active token from the admin page
+(`https://ai.memention.net/mobile-cam/admin`). Admin tokens are stored as SHA-256 hashes
+in SQLite (`app/tokens.py`, forward-only `MIGRATIONS` list with `PRAGMA user_version`);
+revoked or expired ones fail at once, no restart. Admin sign-ins are in memory, so a
+restart signs the admin out. Ten wrong passwords in 15 minutes lock sign-in for the rest
+of that window (for everyone: there is no per-IP limit).
+
+Rotate the `.env` token by editing `MOBILE_CAM_TOKEN` in the server `.env` and restarting. Every client
 must then be updated, e.g.
 `claude mcp add --transport http mobile-cam https://ai.memention.net/mobile-cam/mcp --header "Authorization: Bearer <token>"`.
 Read it with `ssh ai 'grep ^MOBILE_CAM_TOKEN= /home/epatel/mobile-cam/.env'`. Never

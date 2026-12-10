@@ -29,8 +29,10 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.staticfiles import StaticFiles
 
+from .admin import Admin
 from .imaging import normalize_photo, qr_png, qr_text
 from .sessions import SessionError, SessionStore
+from .tokens import TokenStore
 
 logging.basicConfig(
     level=os.environ.get("MOBILE_CAM_LOG_LEVEL", "INFO"),
@@ -42,6 +44,8 @@ HOST = os.environ.get("MOBILE_CAM_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MOBILE_CAM_PORT", "8097"))
 PUBLIC_URL = os.environ.get("MOBILE_CAM_PUBLIC_URL", f"http://{HOST}:{PORT}").rstrip("/")
 TOKEN = os.environ.get("MOBILE_CAM_TOKEN", "")
+ADMIN_PASSWORD = os.environ.get("MOBILE_CAM_ADMIN_PASSWORD", "")
+DB_PATH = os.environ.get("MOBILE_CAM_DB", str(Path(__file__).parent.parent / "data" / "mobile-cam.db"))
 MAX_UPLOAD = 20 * 1024 * 1024
 MAX_WAIT = 240  # keep below nginx proxy_read_timeout (300s)
 STATIC_DIR = Path(__file__).parent / "static"
@@ -288,14 +292,22 @@ async def landing(request: Request) -> Response:
 
 
 class TokenGate:
-    """Require the shared token on /mcp: `Authorization: Bearer <token>` or
-    `?token=<token>` (for clients that cannot set headers)."""
+    """Require a token on /mcp: `Authorization: Bearer <token>` or
+    `?token=<token>` (for clients that cannot set headers). Accepted: the
+    MOBILE_CAM_TOKEN from the environment, or an active token from the admin
+    page. With neither configured (local dev only) /mcp is open."""
 
-    def __init__(self, app, token: str) -> None:
-        self.app, self.token = app, token
+    def __init__(self, app, token: str, tokens: TokenStore | None) -> None:
+        self.app, self.token, self.tokens = app, token, tokens
+
+    def valid(self, given: str) -> bool:
+        if self.token and secrets.compare_digest(given.encode(), self.token.encode()):
+            return True
+        return self.tokens is not None and self.tokens.check(given)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["path"].startswith("/mcp") and self.token:
+        guarded = self.token or self.tokens is not None
+        if scope["type"] == "http" and scope["path"].startswith("/mcp") and guarded:
             headers = dict(scope["headers"])
             auth = headers.get(b"authorization", b"").decode()
             given = auth[7:] if auth.lower().startswith("bearer ") else ""
@@ -303,7 +315,7 @@ class TokenGate:
                 from urllib.parse import parse_qs
 
                 given = (parse_qs(scope.get("query_string", b"").decode()).get("token") or [""])[0]
-            if not secrets.compare_digest(given.encode(), self.token.encode()):
+            if not self.valid(given):
                 body = json.dumps({"error": "unauthorized"}).encode()
                 await send({
                     "type": "http.response.start",
@@ -321,12 +333,22 @@ class TokenGate:
 def build_app():
     app = mcp.streamable_http_app()
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-    return TokenGate(app, TOKEN)
+    tokens = None
+    if ADMIN_PASSWORD:
+        tokens = TokenStore(DB_PATH)
+        admin = Admin(ADMIN_PASSWORD, tokens, PUBLIC_URL, STATIC_DIR / "admin.html")
+        app.router.routes[:0] = admin.routes()
+    return TokenGate(app, TOKEN, tokens)
 
 
 def main() -> None:
-    if not TOKEN and os.environ.get("MOBILE_CAM_ALLOW_NO_AUTH") != "1":
-        raise SystemExit("MOBILE_CAM_TOKEN is not set (set MOBILE_CAM_ALLOW_NO_AUTH=1 for local dev)")
+    if not (TOKEN or ADMIN_PASSWORD) and os.environ.get("MOBILE_CAM_ALLOW_NO_AUTH") != "1":
+        raise SystemExit(
+            "set MOBILE_CAM_TOKEN and/or MOBILE_CAM_ADMIN_PASSWORD "
+            "(or MOBILE_CAM_ALLOW_NO_AUTH=1 for local dev)"
+        )
+    if ADMIN_PASSWORD and len(ADMIN_PASSWORD) < 12:
+        log.warning("MOBILE_CAM_ADMIN_PASSWORD is shorter than 12 characters")
     uvicorn.run(build_app(), host=HOST, port=PORT, log_level="info", access_log=False)
 
 

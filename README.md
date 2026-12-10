@@ -68,7 +68,11 @@ request_photo(title="The router", shots=["Front", "Back", "Serial label"], max_p
 
 ## Connect a client
 
-The token is in `/home/epatel/mobile-cam/.env` on the server:
+Get a token from the admin page, https://ai.memention.net/mobile-cam/admin
+(sign in with the admin password): generate one per client, with an expiry,
+and revoke it when that client is gone. The page shows the token once, with a
+ready-made `mcpServers` JSON to copy. The shared token in the server's `.env`
+also still works:
 
 ```sh
 TOKEN=$(ssh ai 'grep ^MOBILE_CAM_TOKEN= /home/epatel/mobile-cam/.env | cut -d= -f2-')
@@ -131,6 +135,7 @@ make logs
 
 Code: `app/server.py` (FastMCP tools + phone routes + token gate),
 `app/sessions.py` (in-memory sessions), `app/imaging.py` (re-encode, QR),
+`app/admin.py` + `app/tokens.py` (admin page, tokens in SQLite),
 `app/static/` (phone page; `crop.js` is the straighten editor, adapted from
 record-play-request).
 
@@ -146,7 +151,9 @@ What an agent (or a person) needs to know to run it somewhere else:
 
   | Variable | Meaning |
   |---|---|
-  | `MOBILE_CAM_TOKEN` | Shared secret for `/mcp` (Bearer header or `?token=`). Required. |
+  | `MOBILE_CAM_TOKEN` | Shared secret for `/mcp` (Bearer header or `?token=`). Optional if the admin page is on. |
+  | `MOBILE_CAM_ADMIN_PASSWORD` | Turns on the admin page at `/admin`, where you generate, re-date and revoke tokens. At least 12 characters. One of this and `MOBILE_CAM_TOKEN` is required. |
+  | `MOBILE_CAM_DB` | SQLite file for the admin page's tokens (only hashes are stored), default `data/mobile-cam.db`. Keep it out of deploys that delete files. |
   | `MOBILE_CAM_PUBLIC_URL` | Public base URL, used to build the phone links in the QR codes, e.g. `https://example.org/mobile-cam`. |
   | `MOBILE_CAM_ALLOWED_HOSTS` | Host names accepted on `/mcp`. **Set it to your domain**: the default only allows `ai.memention.net`, so anything else gets `421 Misdirected Request`. |
   | `MOBILE_CAM_ALLOWED_ORIGINS` | Allowed `Origin` values, e.g. `https://example.org`. |

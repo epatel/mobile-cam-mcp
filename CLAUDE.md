@@ -13,7 +13,7 @@ and apply the usual idioms.
 
 - **MCP Python SDK v1 FastMCP** (`mcp>=1.27,<2`; v2 renamed it to `MCPServer`), `stateless_http=True`, tools in `app/server.py`. Tools return a *list* of `str` / `Image` parts: a `list | str` return annotation makes FastMCP serialize the result to JSON text instead.
 - **Starlette** (via FastMCP): phone routes are `@mcp.custom_route` in `app/server.py`; `/static` is mounted onto `mcp.streamable_http_app()` in `build_app()`.
-- **Token auth** is a raw ASGI wrapper (`TokenGate`) on `/mcp` only, not FastMCP's OAuth support. Bearer header or `?token=`.
+- **Token auth** is a raw ASGI wrapper (`TokenGate`) on `/mcp` only, not FastMCP's OAuth support. Bearer header or `?token=`. It accepts `MOBILE_CAM_TOKEN` or an active token from the admin page (`app/admin.py`, `app/tokens.py`: stdlib `sqlite3`, hashes only).
 - **uvicorn**, one process, started by `python -m app.server`.
 - **Pillow** for decode/EXIF-rotate/re-encode, **qrcode** for QR (`app/imaging.py`).
 - **Phone page**: plain HTML + vanilla ES5-style JS, no build step (`app/static/`). Paths are relative (`../api/`, `../static/`) so the app works under any prefix.
@@ -34,7 +34,7 @@ and apply the usual idioms.
 - [straighten-editor](cards/straighten-editor.md) — touching the phone-side corner editor, the perspective warp, or the aspect-ratio estimate in `crop.js`
 
 ### Operations
-- [deploy](cards/deploy.md) — deploying, changing nginx/systemd/env on the `ai` server, rotating the MCP token, or debugging the live service
+- [deploy](cards/deploy.md) — deploying, changing nginx/systemd/env on the `ai` server, the admin page and MCP tokens, or debugging the live service
 
 When you commit a change that adds non-obvious logic, settles an architectural choice,
 or makes a card above wrong, update or add the card in that commit and keep this index
